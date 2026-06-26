@@ -1,0 +1,76 @@
+Executing step: Stopping the server
+
+Stopping MySQL Server instance...
+Found Windows service for the server instance. Stopping MySQL service...
+MySQL service stopped successfully...
+Completed execution of step: Stopping the server
+
+Executing step: Writing configuration file
+
+Saving my.ini configuration file...
+Saved my.ini configuration file.
+Completed execution of step: Writing configuration file
+
+Executing step: Updating Windows Firewall rules
+
+Attempting to delete a Windows Firewall rule with command: netsh.exe advfirewall firewall delete rule name="Port 3306" protocol=TCP localport=3306
+
+Deleted 1 rule(s).
+Ok.
+
+
+Adding a Windows Firewall rule for MySQL97 on port 3306.
+Attempting to add a Windows Firewall rule with command: netsh.exe advfirewall firewall add rule name="Port 3306" protocol=TCP localport=3306 dir=in action=allow
+Ok.
+
+
+Successfully added the Windows Firewall rule.
+Attempting to delete a Windows Firewall rule with command: netsh.exe advfirewall firewall delete rule name="Port 33060" protocol=TCP localport=33060
+
+Deleted 1 rule(s).
+Ok.
+
+
+Adding a Windows Firewall rule for MySQL97 on port 33060.
+Attempting to add a Windows Firewall rule with command: netsh.exe advfirewall firewall add rule name="Port 33060" protocol=TCP localport=33060 dir=in action=allow
+Ok.
+
+
+Successfully added the Windows Firewall rule.
+Completed execution of step: Updating Windows Firewall rules
+
+Executing step: Adjusting Windows service
+
+Attempting to grant the required filesystem permissions to the 'NT AUTHORITY\NetworkService' account.
+Granted permissions to the data directory.
+Granted permissions to the install directory.
+Updating existing service...
+Existing service updated
+Completed execution of step: Adjusting Windows service
+
+Executing step: Starting the server
+
+Attempting to start service MySQL97...
+MySQL Server - start.
+C:\Program Files\MySQL\MySQL Server 9.7\bin\mysqld.exe (mysqld 9.7.1) starting as process 41720
+MySQL Server has access to 24 logical CPUs.
+MySQL Server has access to 34185768960 bytes of physical memory.
+InnoDB initialization has started.
+InnoDB initialization has ended.
+CA certificate ca.pem is self signed.
+Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+X Plugin ready for connections. Bind-address: '::' port: 33060
+C:\Program Files\MySQL\MySQL Server 9.7\bin\mysqld.exe: ready for connections. Version: '9.7.1'  socket: ''  port: 3306  MySQL Community Server - GPL.
+Successfully started service MySQL97.
+Waiting until a connection to MySQL Server 9.7.1 can be established (with a maximum of 10 attempts)...
+Retry 1: Attempting to connect to Mysql@localhost:3306 with user root with a password...
+Successfully connected to MySQL Server 9.7.1.
+Completed execution of step: Starting the server
+
+Executing step: Updating the Start menu link
+
+Attempting to verify command-line client shortcut.
+Verified command-line client shortcut.
+Verified command-line client shortcut.
+Completed execution of step: Updating the Start menu link
+

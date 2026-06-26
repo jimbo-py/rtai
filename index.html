@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>HelpDesk — AI Support Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0B1120;
+  --surface:#141E2E;
+  --surface2:#1B2740;
+  --surface3:#223050;
+  --border:#2A3A54;
+  --accent:#3B82F6;
+  --accent-dim:#2563EB;
+  --accent-glow:rgba(59,130,246,0.15);
+  --green:#10B981;
+  --yellow:#F59E0B;
+  --red:#EF4444;
+  --purple:#8B5CF6;
+  --text:#E2E8F0;
+  --muted:#64748B;
+  --muted2:#94A3B8;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;overflow-x:hidden}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;gap:12px;padding:0 20px;height:52px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.topbar-logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-0.3px}
+.topbar-logo .icon{width:28px;height:28px;background:var(--accent);border-radius:7px;display:grid;place-items:center}
+.topbar-logo .icon svg{width:15px;height:15px;stroke:#fff;stroke-width:2.5;fill:none}
+.topbar-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.topbar-nav{display:flex;gap:2px}
+.topbar-nav button{background:none;border:none;color:var(--muted2);font-family:var(--sans);font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer;transition:all .15s}
+.topbar-nav button:hover{background:var(--surface2);color:var(--text)}
+.topbar-nav button.active{background:var(--surface2);color:var(--text);font-weight:500}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.health-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:99px}
+.health-dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.health-dot.ok{background:var(--green);box-shadow:0 0 5px var(--green)}
+.new-ticket-btn{display:flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;font-family:var(--sans);font-size:13px;font-weight:500;padding:7px 14px;border-radius:7px;cursor:pointer;transition:background .15s}
+.new-ticket-btn:hover{background:var(--accent-dim)}
+.new-ticket-btn svg{width:14px;height:14px;stroke:#fff;stroke-width:2.5;fill:none}
+
+/* SHELL */
+.shell{display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 52px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-head{padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.sidebar-head h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sidebar-filters{padding:0 12px 10px;display:flex;gap:6px;flex-wrap:wrap}
+.filter-pill{background:none;border:1px solid var(--border);color:var(--muted2);font-family:var(--sans);font-size:11px;padding:3px 10px;border-radius:99px;cursor:pointer;transition:all .15s}
+.filter-pill:hover,.filter-pill.active{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+.sidebar-search{padding:0 12px 10px}
+.sidebar-search input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 12px 7px 32px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748B' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center}
+.sidebar-search input:focus{border-color:var(--accent)}
+.ticket-list{overflow-y:auto;flex:1}
+.ticket-list::-webkit-scrollbar{width:4px}
+.ticket-list::-webkit-scrollbar-track{background:transparent}
+.ticket-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.ticket-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;position:relative}
+.ticket-item:hover{background:var(--surface2)}
+.ticket-item.active{background:var(--surface2);border-left:3px solid var(--accent)}
+.ticket-item.active{padding-left:13px}
+.ticket-item-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.ticket-num{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.ticket-time{font-size:11px;color:var(--muted)}
+.ticket-subject{font-size:13px;font-weight:500;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket-meta-row{display:flex;align-items:center;gap:8px}
+.status-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em}
+.status-badge.open{background:rgba(59,130,246,.15);color:#60A5FA}
+.status-badge.pending{background:rgba(245,158,11,.15);color:#FCD34D}
+.status-badge.resolved{background:rgba(16,185,129,.15);color:#34D399}
+.status-badge.new{background:rgba(139,92,246,.15);color:#A78BFA}
+.priority-dot{width:6px;height:6px;border-radius:50%}
+.priority-dot.high{background:var(--red)}
+.priority-dot.medium{background:var(--yellow)}
+.priority-dot.low{background:var(--green)}
+.ticket-requester{font-size:11px;color:var(--muted)}
+
+/* MAIN */
+.main{display:grid;grid-template-columns:1fr 340px;overflow:hidden}
+.ticket-detail{overflow-y:auto;padding:24px 28px}
+.ticket-detail::-webkit-scrollbar{width:4px}
+.ticket-detail::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* EMPTY STATE */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--muted);text-align:center;padding:40px}
+.empty-state svg{width:48px;height:48px;stroke:var(--border);stroke-width:1.5;fill:none}
+.empty-state p{font-size:13px;line-height:1.6}
+
+/* TICKET DETAIL */
+.detail-header{margin-bottom:20px}
+.detail-title{font-size:20px;font-weight:600;line-height:1.3;margin-bottom:12px}
+.detail-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--muted2)}
+.chip strong{color:var(--text);font-weight:500}
+.detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+.action-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted2);font-family:var(--sans);font-size:12px;padding:6px 14px;border-radius:6px;cursor:pointer;transition:all .15s}
+.action-btn:hover{border-color:var(--muted);color:var(--text)}
+.action-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.action-btn.primary:hover{background:var(--accent-dim)}
+.action-btn.danger{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:var(--red)}
+
+/* CONVERSATION */
+.conv-section{margin-top:20px}
+.conv-section h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.message{display:flex;gap:12px;margin-bottom:16px}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;flex-shrink:0}
+.avatar.user{background:rgba(139,92,246,.2);color:#A78BFA}
+.avatar.agent{background:rgba(59,130,246,.2);color:#60A5FA}
+.avatar.system{background:var(--surface2);color:var(--muted)}
+
+.msg-header{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.msg-author{font-size:13px;font-weight:500}
+.msg-ts{font-size:11px;color:var(--muted)}
+.msg-text{font-size:13px;line-height:1.65;color:var(--muted2)}
+.msg-text p+p{margin-top:8px}
+
+/* REPLY BOX */
+.reply-box{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.reply-box-tabs{display:flex;border-bottom:1px solid var(--border)}
+.reply-tab{background:none;border:none;padding:8px 16px;font-family:var(--sans);font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.reply-tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.reply-textarea{width:100%;background:transparent;border:none;padding:14px 16px;color:var(--text);font-family:var(--sans);font-size:13px;resize:none;min-height:100px;outline:none;line-height:1.6}
+.reply-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--border)}
+.reply-footer-left{font-size:11px;color:var(--muted)}
+.reply-send{display:flex;align-items:center;gap:6px;background:var(--accent);border:none;color:#fff;font-family:var(--sans);font-size:12px;font-weight:500;padding:7px 14px;border-radius:6px;cursor:pointer;transition:background .15s}
+.reply-send:hover{background:var(--accent-dim)}
+
+/* AI PANEL */
+.ai-panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.ai-panel-head{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ai-panel-head .ai-icon{width:26px;height:26px;background:var(--accent-glow);border:1px solid rgba(59,130,246,.3);border-radius:6px;display:grid;place-items:center}
+.ai-panel-head .ai-icon svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:2}
+.ai-panel-head h3{font-size:13px;font-weight:600}
+.ai-panel-head span{font-size:11px;color:var(--muted);margin-left:auto}
+.ai-panel-body{overflow-y:auto;flex:1;padding:14px}
+.ai-panel-body::-webkit-scrollbar{width:4px}
+.ai-panel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.ai-section{margin-bottom:18px}
+.ai-section-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ai-draft-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;line-height:1.65;color:var(--muted2);white-space:pre-wrap;min-height:60px}
+.ai-draft-actions{display:flex;gap:6px;margin-top:8px}
+.ai-draft-btn{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--muted2);font-family:var(--sans);font-size:11px;padding:6px;border-radius:6px;cursor:pointer;transition:all .15s}
+.ai-draft-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ai-draft-btn.use{background:var(--accent);border-color:var(--accent);color:#fff}
+.ai-draft-btn.use:hover{background:var(--accent-dim)}
+.sim-ticket{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:background .15s}
+.sim-ticket:hover{background:var(--surface3)}
+.sim-ticket-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sim-ticket-id{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:600}
+.sim-score{font-family:var(--mono);font-size:10px;color:var(--muted);background:var(--surface);border:1px solid var(--border);padding:1px 6px;border-radius:4px}
+.sim-subject{font-size:12px;font-weight:500;margin-bottom:3px}
+.sim-snippet{font-size:11px;color:var(--muted);line-height:1.4}
+.sim-requester{font-size:11px;color:var(--muted);font-weight:500}
+.ai-generate-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--accent-glow);border:1px solid rgba(59,130,246,.3);color:var(--accent);font-family:var(--sans);font-size:12px;font-weight:500;padding:9px;border-radius:7px;cursor:pointer;transition:all .15s;margin-bottom:14px}
+.ai-generate-btn:hover{background:rgba(59,130,246,.25)}
+.ai-generate-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.ai-generate-btn:disabled{opacity:.5;cursor:not-allowed}
+.spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-empty{text-align:center;padding:24px 16px;color:var(--muted);font-size:12px;line-height:1.6}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:200;align-items:center;justify-content:center}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:520px;overflow:hidden}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h2{font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.modal-body{padding:20px}
+.form-field{margin-bottom:14px}
+.form-field label{display:block;font-size:12px;font-weight:500;color:var(--muted2);margin-bottom:5px}
+.form-field input,.form-field select,.form-field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 12px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;transition:border-color .15s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--accent)}
+.form-field textarea{resize:vertical;min-height:90px;line-height:1.5}
+.form-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748B' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal-footer button{padding:8px 18px;border-radius:7px;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.btn-cancel{background:var(--surface2);border:1px solid var(--border);color:var(--muted2)}
+.btn-cancel:hover{color:var(--text)}
+.btn-submit{background:var(--accent);border:1px solid var(--accent);color:#fff}
+.btn-submit:hover{background:var(--accent-dim)}
+
+/* FREE SEARCH PANEL */
+.search-panel{padding:24px 28px;overflow-y:auto}
+.search-panel h2{font-size:18px;font-weight:600;margin-bottom:4px}
+.search-panel p{font-size:13px;color:var(--muted);margin-bottom:20px}
+.search-bar-row{display:flex;gap:10px;margin-bottom:20px}
+.search-bar-row input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 16px;color:var(--text);font-family:var(--sans);font-size:14px;outline:none}
+.search-bar-row input:focus{border-color:var(--accent)}
+.search-bar-row select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 32px 10px 12px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748B' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.search-bar-row button{background:var(--accent);border:none;color:#fff;font-family:var(--sans);font-size:13px;font-weight:500;padding:10px 20px;border-radius:8px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.search-bar-row button:hover{background:var(--accent-dim)}
+.search-bar-row button svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2}
+.search-result-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px}
+.src-meta{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.src-id{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:600}
+.src-subject{font-size:14px;font-weight:500;margin-bottom:6px}
+.src-body{font-size:12px;color:var(--muted2);line-height:1.55}
+.answer-card{background:var(--surface2);border:1px solid rgba(59,130,246,.25);border-radius:10px;padding:16px;margin-bottom:18px}
+.answer-card-head{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.answer-card-head svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:2}
+.answer-text{font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap}
+.error-notice{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:14px;display:none}
+.error-notice.show{display:block}
+
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .main{grid-template-columns:1fr}
+  .ai-panel{display:none}
+}
+</style>
+<style>
+/* Base Page Buttons */
+/* Top Navigation Bar Container */
+.top-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 20px; /* Space from the top and right edges */
+  display: flex;
+  justify-content: flex-end;
+  z-index: 10; /* Ensures it stays visible on top of other background content */
+}
+
+/* Base Page Buttons (Modified slightly for clean placement) */
+.btn-primary {
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  background-color: #4f46e5;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #4338ca;
+}
+
+/* Modal Overlay hidden by default */
+.modal-overlay {
+  display: none; 
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Toggle Class for JavaScript */
+.modal-overlay.active {
+  display: flex;
+}
+
+/* Modal Box Content Box */
+.modal-box {
+  background-color: #ffffff;
+  padding: 32px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  position: relative;
+  animation: slideDown 0.3s ease-out;
+}
+
+/* Close Button Positioned Top Right */
+.close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.close-btn:hover {
+  color: #1f2937;
+}
+
+/* Form Layout Styles */
+.signin-form h2 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
+  color: #1f2937;
+}
+
+.signin-form p {
+  margin: 0 0 24px 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.input-group {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.input-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 6px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+/* Options Bar Under Inputs */
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.remember-me {
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.forgot-link {
+  color: #4f46e5;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
+/* Submit Form Button */
+.submit-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.submit-btn:hover {
+  background-color: #4338ca;
+}
+
+/* Animation Effect */
+@keyframes slideDown {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="icon">
+      <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+    </div>
+    HelpDesk
+  </div>
+  <div class="topbar-sep"></div>
+  <div class="topbar-nav">
+    <button class="active" onclick="showView('tickets')">Tickets</button>
+    <button onclick="showView('search')">AI Search</button>
+  </div>
+  <div class="topbar-right">
+    <div class="health-badge">
+      <span class="health-dot" id="hdot"></span>
+      <span id="htext">connecting…</span>
+    </div>
+    <button class="new-ticket-btn" onclick="openModal()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Ticket
+    </button>
+  </div>
+</div>
+
+<!-- Trigger Button -->
+<button id="openModalBtn" class="btn-primary">Sign In</button>
+
+<!-- The Modal Overlay -->
+<div id="signInModal" class="modal-overlay">
+  
+  <!-- Modal Box -->
+  <div class="modal-box">
+    <!-- Close Button -->
+    <button id="closeModalBtn" class="close-btn">&times;</button>
+    
+    <!-- Sign In Form -->
+    <form class="signin-form">
+      <h2>Welcome Back</h2>
+      <p>Please enter your details to sign in.</p>
+      
+      <div class="input-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="you@example.com" required>
+      </div>
+      
+      <div class="input-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+      </div>
+      
+      <div class="form-actions">
+        <label class="remember-me">
+          <input type="checkbox"> Remember me
+        </label>
+        <a href="#" class="forgot-link">Forgot password?</a>
+      </div>
+      
+      <button type="submit" class="submit-btn">Sign In</button>
+    </form>
+  </div>
+  
+</div>
+
+
+<!-- TICKETS VIEW -->
+<div id="view-tickets" class="shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <h2>All Tickets</h2>
+    </div>
+    <div class="sidebar-filters">
+      <button class="filter-pill active" onclick="filterTickets('all',this)">All</button>
+      <button class="filter-pill" onclick="filterTickets('open',this)">Open</button>
+      <button class="filter-pill" onclick="filterTickets('new',this)">New</button>
+      <button class="filter-pill" onclick="filterTickets('pending',this)">Pending</button>
+      <button class="filter-pill" onclick="filterTickets('resolved',this)">Resolved</button>
+    </div>
+    <div class="sidebar-search">
+      <input type="text" placeholder="Filter tickets…" oninput="localFilter(this.value)" />
+    </div>
+    <div class="ticket-list" id="ticket-list"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="ticket-detail" id="ticket-detail">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+        <p>Select a ticket to view details<br/>or create a new one to get started.</p>
+      </div>
+    </div>
+
+    <!-- AI PANEL -->
+    <div class="ai-panel" id="ai-panel">
+      <div class="ai-panel-head">
+        <div class="ai-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2"/></svg>
+        </div>
+        <h3>AI Assistant</h3>
+        <span id="ai-model-name"></span>
+      </div>
+      <div class="ai-panel-body" id="ai-panel-body">
+        <div class="ai-empty">Select a ticket to get AI suggestions and similar cases.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH VIEW -->
+<div id="view-search" style="display:none">
+  <div class="search-panel">
+    <h2>AI Ticket Search</h2>
+    <p>Find similar past tickets or generate a suggested reply using the local RAG model.</p>
+    <div class="search-bar-row">
+      <input type="text" id="srch-query" placeholder="Describe the issue…" />
+      <select id="srch-mode">
+        <option value="similar">Similar tickets</option>
+        <option value="answer">Suggest reply</option>
+      </select>
+      <input type="number" id="srch-k" value="5" min="1" max="20" style="width:70px" title="Results (k)"/>
+      <button onclick="runGlobalSearch()">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Search
+      </button>
+    </div>
+    <div class="error-notice" id="srch-error"></div>
+    <div id="srch-results"></div>
+  </div>
+</div>
+
+<!-- NEW TICKET MODAL -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>New Support Ticket</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label>Subject</label>
+        <input type="text" id="new-subject" placeholder="Brief description of the issue" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Requester</label>
+          <input type="text" id="new-requester" placeholder="user@company.com" />
+        </div>
+        <div class="form-field">
+          <label>Priority</label>
+          <select id="new-priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Queue / Category</label>
+          <select id="new-queue">
+            <option>General IT</option>
+            <option>Network</option>
+            <option>Hardware</option>
+            <option>Software</option>
+            <option>Security</option>
+            <option>Accounts</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Assigned To</label>
+          <select id="new-assignee">
+            <option value="">Unassigned</option>
+            <option>Alex M.</option>
+            <option>Jordan K.</option>
+            <option>Sam R.</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Description</label>
+        <textarea id="new-body" placeholder="Full description of the issue…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitNewTicket()">Create Ticket</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+let tickets = [];
+let activeFilter = 'all';
+let activeTicketId = null;
+let ticketCounter = 10000;
+
+const DEMO_TICKETS = [
+  {id:10482,subject:"VPN drops connection after Windows 11 update",requester:"j.harris@corp.com",status:"open",priority:"high",queue:"Network",assignee:"Alex M.",created:"2h ago",messages:[
+    {author:"J. Harris",role:"user",ts:"2h ago",text:"After installing the latest Windows 11 update yesterday, my VPN client (GlobalProtect) keeps disconnecting every 10–15 minutes. I've tried reinstalling but no luck."},
+    {author:"Alex M.",role:"agent",ts:"1h ago",text:"Hi J. Harris, thanks for reporting. I can see this aligns with a known issue following KB5034763. Can you confirm your GP client version? We have a workaround ready."}
+  ]},
+  {id:10481,subject:"Unable to access shared drive after password reset",requester:"m.chen@corp.com",status:"pending",priority:"medium",queue:"Accounts",assignee:"Jordan K.",created:"5h ago",messages:[
+    {author:"M. Chen",role:"user",ts:"5h ago",text:"After resetting my Active Directory password this morning I can no longer access the \\\\fileserver\\marketing share. Getting 'Access denied'. Other network shares work fine."}
+  ]},
+  {id:10479,subject:"Outlook keeps asking for credentials on macOS",requester:"a.patel@corp.com",status:"new",priority:"medium",queue:"Software",assignee:"",created:"Yesterday",messages:[
+    {author:"A. Patel",role:"user",ts:"Yesterday",text:"Since the M365 tenant migration Outlook on my MacBook Pro keeps prompting for my password every time I open it. I enter credentials and it works, then next day same thing."}
+  ]},
+  {id:10477,subject:"Printer offline after office network reconfiguration",requester:"t.okonkwo@corp.com",status:"resolved",priority:"low",queue:"Hardware",assignee:"Sam R.",created:"2 days ago",messages:[
+    {author:"T. Okonkwo",role:"user",ts:"2 days ago",text:"The HP LaserJet on floor 3 shows offline since the network switches were replaced. Other printers on the same floor are fine."},
+    {author:"Sam R.",role:"agent",ts:"1 day ago",text:"Resolved — the printer had a static IP outside the new VLAN range. Updated to DHCP reservation and confirmed printing is working."},
+    {author:"System",role:"system",ts:"1 day ago",text:"Ticket resolved by Sam R."}
+  ]},
+  {id:10475,subject:"SSO login failing for Salesforce after MFA enrollment",requester:"r.woods@corp.com",status:"open",priority:"high",queue:"Security",assignee:"Jordan K.",created:"3 days ago",messages:[
+    {author:"R. Woods",role:"user",ts:"3 days ago",text:"After completing MFA enrollment in Okta, I can't log into Salesforce via SSO. Getting a SAML assertion error. Other SSO apps (Slack, Zoom) work fine."}
+  ]},
+];
+
+async function init(){
+  const loaded = await loadFirst10Tickets();
+  if (!loaded) {
+    tickets = DEMO_TICKETS.map(t=>({...t}));
+  }
+  renderList();
+  checkHealth();
+}
+
+async function checkHealth(){
+  try{
+    const r = await fetch(`${API}/health`);
+    const d = await r.json();
+    document.getElementById('hdot').classList.add('ok');
+    document.getElementById('htext').textContent = d.ollama_model ?? 'online';
+    document.getElementById('ai-model-name').textContent = d.ollama_model ?? '';
+  }catch{
+    document.getElementById('htext').textContent = 'offline';
+  }
+}
+
+function showView(v){
+  document.getElementById('view-tickets').style.display = v==='tickets'?'grid':'none';
+  document.getElementById('view-search').style.display = v==='search'?'block':'none';
+  document.querySelectorAll('.topbar-nav button').forEach((b,i)=>{
+    b.classList.toggle('active',['tickets','search'][i]===v);
+  });
+}
+
+function renderList(){
+  const list = document.getElementById('ticket-list');
+  const filtered = tickets.filter(t=>{
+    if(activeFilter!=='all'&&t.status!==activeFilter) return false;
+    return true;
+  });
+  list.innerHTML = filtered.map(t=>`
+    <div class="ticket-item${t.id===activeTicketId?' active':''}" onclick="selectTicket(${t.id})">
+      <div class="ticket-item-top">
+        <span class="ticket-num">#${t.id}</span>
+        <span class="ticket-time">${t.created}</span>
+      </div>
+      <div class="ticket-subject">${esc(t.subject)}</div>
+      <div class="ticket-meta-row">
+        <span class="status-badge ${t.status}">${t.status}</span>
+        <span class="priority-dot ${t.priority}"></span>
+        <span class="ticket-requester">${esc(t.requester)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterTickets(f,el){
+  activeFilter=f;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function localFilter(q){
+  const lq=q.toLowerCase();
+  document.querySelectorAll('.ticket-item').forEach(el=>{
+    el.style.display=el.textContent.toLowerCase().includes(lq)?'':'none';
+  });
+}
+
+function selectTicket(id){
+  activeTicketId=id;
+  const t=tickets.find(x=>x.id===id);
+  renderList();
+  renderDetail(t);
+  renderAIPanel(t);
+}
+
+function renderDetail(t){
+  const detail=document.getElementById('ticket-detail');
+  detail.innerHTML=`
+    <div class="detail-header">
+      <div class="detail-title">${esc(t.subject)}</div>
+      <div class="detail-chips">
+        <span class="chip"><strong>#${t.id}</strong></span>
+        <span class="chip">Status: <strong>${t.status}</strong></span>
+        <span class="chip">Priority: <strong>${t.priority}</strong></span>
+        <span class="chip">Queue: <strong>${esc(t.queue)}</strong></span>
+        ${t.assignee?`<span class="chip">Assigned: <strong>${esc(t.assignee)}</strong></span>`:'<span class="chip" style="color:var(--yellow)">Unassigned</span>'}
+        <span class="chip">From: <strong>${esc(t.requester)}</strong></span>
+      </div>
+      <div class="detail-actions">
+        ${t.status!=='resolved'?`<button class="action-btn primary" onclick="resolveTicket(${t.id})">Mark Resolved</button>`:''}
+        ${t.status==='open'?`<button class="action-btn" onclick="pendingTicket(${t.id})">Set Pending</button>`:''}
+        <button class="action-btn" onclick="reassignTicket(${t.id})">Reassign</button>
+        <button class="action-btn danger" onclick="closeTicket(${t.id})">Close</button>
+      </div>
+    </div>
+    <div class="conv-section">
+      <h3>Conversation</h3>
+      ${t.messages.map(m=>`
+        <div class="message">
+          <div class="avatar ${m.role}">${esc(m.author).split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div>
+          <div class="msg-body">
+            <div class="msg-header">
+              <span class="msg-author">${esc(m.author)}</span>
+              <span class="msg-ts">${m.ts}</span>
+            </div>
+            <div class="msg-text"><p>${esc(m.text)}</p></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="reply-box">
+      <div class="reply-box-tabs">
+        <button class="reply-tab active">Reply</button>
+        <button class="reply-tab">Note</button>
+      </div>
+      <textarea class="reply-textarea" id="reply-text-${t.id}" placeholder="Type your reply… or use AI Assistant →"></textarea>
+      <div class="reply-footer">
+        <span class="reply-footer-left">Replying as: <strong>Alex M.</strong></span>
+        <button class="reply-send" onclick="sendReply(${t.id})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send Reply
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAIPanel(t){
+  const body=document.getElementById('ai-panel-body');
+  body.innerHTML=`
+    <button class="ai-generate-btn" id="gen-btn" onclick="generateAISuggestions(${t.id})">
+      <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2"/></svg>
+      Analyze with AI
+    </button>
+    <div class="ai-section">
+      <div class="ai-section-label">Ticket</div>
+      <div style="font-size:12px;color:var(--muted2);line-height:1.5">#${t.id} · ${esc(t.subject)}</div>
+    </div>
+    <div class="ai-section" id="ai-draft-section" style="display:none">
+      <div class="ai-section-label">Suggested Reply</div>
+      <div class="ai-draft-box" id="ai-draft-text"></div>
+      <div class="ai-draft-actions">
+        <button class="ai-draft-btn use" onclick="useDraft(${t.id})">Use Draft</button>
+        <button class="ai-draft-btn" onclick="generateAISuggestions(${t.id})">Regenerate</button>
+      </div>
+    </div>
+    <div class="ai-section" id="ai-similar-section" style="display:none">
+      <div class="ai-section-label">Similar Past Tickets</div>
+      <div id="ai-similar-cards"></div>
+    </div>
+  `;
+}
+async function loadFirst10Tickets() {
+  try {
+    const res = await fetch(`${API}/first_tickets`);
+    if (!res.ok) return false;
+    const data = await res.json();
+    const rows = data.tickets || [];
+    if (!rows.length) return false;
+
+    tickets = rows.map(s => ({
+      id: s.ticket_id,
+      subject: s.Subject || 'No subject',
+      requester: s.requester || s.CreatorName || s.Creator ||'Unknown',
+      status: (s.Status || 'new').toLowerCase(),
+      priority: 'medium',
+      queue: s.Queue || 'General',
+      assignee: s.Owner || '',
+      created: s.Started ? String(s.Started) : 'Just now',
+      messages: [{
+        author: s.requester || s.CreatorName || s.Creator || 'Requester',
+        role: 'user',
+        ts: s.Started ? String(s.Started) : 'now',
+        text: s.messages || '',
+      }],
+    }));
+
+    ticketCounter = Math.max(ticketCounter, ...tickets.map(t => Number(t.id) || 0)) + 1;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Define your base API URL here
+
+async function signin(){
+const openModalBtn = document.getElementById('openModalBtn');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const signinModal = document.getElementById('signin-modal');
+const signinForm = document.getElementById('signin-form');
+
+// --- UI Toggle Events ---
+
+// Open Modal Window
+openModalBtn.addEventListener('click', () => {
+  signinModal.classList.add('active');
+});
+
+// Close Modal Window via Close Button
+closeModalBtn.addEventListener('click', () => {
+  signinModal.classList.remove('active');
+});
+
+// Close Modal Window via Clicking Outside Box
+window.addEventListener('click', (e) => {
+  if (e.target === signinModal) {
+    signinModal.classList.remove('active');
+  }
+});
+
+// --- API Authentication Logic ---
+
+// Catch form submission instead of standard button clicks
+signinForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); // Stop page reload
+  await signin();     // Trigger your login request
+});
+
+async function signin() {
+  const username = document.getElementById('signin-username').value.trim();
+  const password = document.getElementById('signin-password').value.trim();
+
+  if (!username || !password) {
+    alert('Please enter both username and password.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json' 
+      },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json();
+      alert(`Sign-in failed: ${errorData.message || 'Unknown error'}`);
+      return;
+    }
+
+    const data = await res.json();
+    alert(`Sign-in successful! Welcome, ${data.username}.`);
+    
+    // Save token to browser session storage
+    if (data.token) {
+      localStorage.setItem('authToken', data.token);
+    }
+
+    // Hide modal window on success
+    signinModal.classList.remove('active');
+    signinForm.reset(); // Clear input fields
+
+  } catch (error) {
+    alert(`Error during sign-in: ${error.message}`);
+  }
+}
+};
+
+
+
+async function generateAISuggestions(ticketId){
+  const btn=document.getElementById('gen-btn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> Analyzing…';
+  const t=tickets.find(x=>x.id===ticketId);
+  try{
+    const [ansRes,simRes]=await Promise.allSettled([
+      fetch(`${API}/suggest_answer_for_ticket`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket_id:ticketId,k:5})}),
+      fetch(`${API}/similar_to_ticket`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket_id:ticketId,k:4})})
+    ]);
+    let answer='', similar=[];
+    if(ansRes.status==='fulfilled'&&ansRes.value.ok){
+      const d=await ansRes.value.json();
+      answer=d.answer??d.suggested_answer??'';
+      similar=d.results??d.similar_tickets??[];
+    } else if(simRes.status==='fulfilled'&&simRes.value.ok){
+      const d=await simRes.value.json();
+      similar=d.results??[];
+    }
+    if(!answer&&!similar.length){
+      answer='Could not reach the AI model. Is the FastAPI server running?';
+    }
+    if(answer){
+      document.getElementById('ai-draft-section').style.display='block';
+      document.getElementById('ai-draft-text').textContent=answer;
+    }
+    if(similar.length){
+      document.getElementById('ai-similar-section').style.display='block';
+      document.getElementById('ai-similar-cards').innerHTML=similar.map(s=>`
+        <div class="sim-ticket">
+          <div class="sim-ticket-top">
+            <span class="sim-ticket-id">#${s.ticket_id??s.id??'?'}</span>
+            ${s.score!=null?`<span class="sim-score">${(s.score*100).toFixed(0)}%</span>`:''}
+          </div>
+          <div class="sim-subject">${esc(s.subject??s.title??'(no subject)')}</div>
+          <div class= "sim-meta">
+            <span class = "sim-requester"> Requester: </span> <span class="sim-requester">  ${esc(s.requester??s.Creator??'Unknown')}</span>
+            <span class="sim-status ${s.status??'new'}">${s.status??'new'}</span>
+          </div>
+          <div class="sim-snippet">${esc((s.body??s.snippet??s.text??'').slice(0,120))}…</div>
+        </div>
+      `).join('');
+    }
+  }catch(e){
+    document.getElementById('ai-draft-section').style.display='block';
+    document.getElementById('ai-draft-text').textContent='Error: '+e.message;
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2"/></svg> Re-analyze';
+  }
+  console.log(s);  // add this temporarily before the sim-ticket div render
+}
+
+function useDraft(ticketId){
+  const draft=document.getElementById('ai-draft-text').textContent;
+  const ta=document.getElementById('reply-text-'+ticketId);
+  if(ta) ta.value=draft;
+}
+
+function sendReply(ticketId){
+  const ta=document.getElementById('reply-text-'+ticketId);
+  const text=ta.value.trim();
+  if(!text) return;
+  const t=tickets.find(x=>x.id===ticketId);
+  t.messages.push({author:'Alex M.',role:'agent',ts:'just now',text});
+  t.status='pending';
+  renderDetail(t);
+  renderList();
+}
+
+function resolveTicket(id){
+  const t=tickets.find(x=>x.id===id);
+  t.status='resolved';
+  t.messages.push({author:'System',role:'system',ts:'just now',text:'Ticket resolved.'});
+  renderDetail(t);renderList();
+}
+function pendingTicket(id){
+  tickets.find(x=>x.id===id).status='pending';
+  selectTicket(id);
+}
+function reassignTicket(id){
+  const agents=['JVZ'];
+  const t=tickets.find(x=>x.id===id);
+  const next=agents[(agents.indexOf(t.assignee)+1)%agents.length];
+  t.assignee=next;
+  renderDetail(t);renderList();
+}
+function closeTicket(id){
+  if(!confirm('Close ticket #'+id+'?')) return;
+  tickets=tickets.filter(x=>x.id!==id);
+  activeTicketId=null;
+  renderList();
+  document.getElementById('ticket-detail').innerHTML='<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg><p>Ticket closed.</p></div>';
+}
+
+function openModal(){ document.getElementById('modal').classList.add('open'); }
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+
+function submitNewTicket(){
+  const sub=document.getElementById('new-subject').value.trim();
+  const req=document.getElementById('new-requester').value.trim();
+  const body=document.getElementById('new-body').value.trim();
+  if(!sub||!req){ alert('Subject and requester are required.'); return; }
+  const id=++ticketCounter;
+  tickets.unshift({
+    id,subject:sub,requester:req,
+    status:'new',
+    priority:document.getElementById('new-priority').value,
+    queue:document.getElementById('new-queue').value,
+    assignee:document.getElementById('new-assignee').value,
+    created:'just now',
+    messages:body?[{author:req.split('@')[0],role:'user',ts:'just now',text:body}]:[]
+  });
+  closeModal();
+  renderList();
+  selectTicket(id);
+  ['new-subject','new-requester','new-body'].forEach(i=>document.getElementById(i).value='');
+}
+
+async function runGlobalSearch(){
+  const q=document.getElementById('srch-query').value.trim();
+  const mode=document.getElementById('srch-mode').value;
+  const k=parseInt(document.getElementById('srch-k').value)||5;
+  const errEl=document.getElementById('srch-error');
+  const resEl=document.getElementById('srch-results');
+  errEl.classList.remove('show'); resEl.innerHTML='';
+  if(!q){ errEl.textContent='Please enter a query.'; errEl.classList.add('show'); return; }
+  resEl.innerHTML='<div style="color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px"><span class="spinner" style="border-top-color:var(--accent)"></span> Searching…</div>';
+  try{
+    const endpoint=mode==='answer'?'/suggest_answer':'/similar_tickets';
+    const res=await fetch(`${API}${endpoint}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,k})});
+    if(!res.ok){ const e=await res.json().catch(()=>({})); throw new Error(e.detail??'HTTP '+res.status); }
+    const data=await res.json();
+    let html='';
+    if(mode==='answer'&&(data.answer||data.suggested_answer)){
+      html+=`<div class="answer-card"><div class="answer-card-head"><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2"/></svg>Suggested Reply</div><div class="answer-text">${esc(data.answer??data.suggested_answer)}</div></div>`;
+    }
+    const results=data.results??data.similar_tickets??[];
+    if(results.length){
+      html += results.map(r => `
+  <div class="search-result-card">
+    <div class="src-meta">
+      <span class="sim-ticket-id">#${r.ticket_id ?? r.id ?? '?'}</span>
+      ${r.score != null ? `<span class="sim-score">${(r.score * 100).toFixed(0)}% match</span>` : ''}
+      <span class="status-badge open" style="margin-left:auto">${r.status ?? 'past'}</span>
+    </div>
+    
+    <div class="src-subject">${esc(r.subject ?? r.title ?? '(no subject)')}</div>
+
+    <div>
+      <span class="sim-requester">${esc(r.requester ?? r.Creator ?? 'Unknown')}</span>
+    </div>
+    <div class="src-body">
+      ${esc((r.body ?? r.snippet ?? r.text ?? '').slice(0, 200))}
+      ${(r.body ?? r.snippet ?? r.text ?? '').length > 200 ? '…' : ''}
+    </div>
+  </div>
+`).join('');
+    }
+    if(!html) html='<p style="color:var(--muted);font-size:13px">No results returned.</p>';
+    resEl.innerHTML=html;
+  }catch(e){
+    resEl.innerHTML='';
+    errEl.textContent=e.message;
+    errEl.classList.add('show');
+  }
+}
+
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+document.getElementById('srch-query').addEventListener('keydown',e=>{ if(e.key==='Enter') runGlobalSearch(); });
+
+init();
+</script>
+</body>
+</html>

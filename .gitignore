@@ -1,0 +1,16 @@
+# Exclude the SQL files
+sql1.sql
+rt4database_jun26.sql
+*.sql
+
+# Exclude large data arrays if you don't want to track them
+qa_data/embeddings.npy
+qa_data/faiss_index.bin
+qa_data/ticket_ids.npy
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Local SQLite databases
+*.db
